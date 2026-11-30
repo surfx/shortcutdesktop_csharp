@@ -5,7 +5,7 @@ using ShortcutDesktop.Services;
 
 namespace ShortcutDesktop.ViewModels;
 
-public class MainViewModel : IDisposable
+public class MainViewModel : ObservableObject, IDisposable
 {
     private readonly IConfigService _config;
     private readonly ILauncher _launcher;
@@ -66,6 +66,8 @@ public class MainViewModel : IDisposable
             if (_config.Config.SelectedTabIndex == v) return;
             _config.Config.SelectedTabIndex = v;
             SaveLater();
+            OnPropertyChanged(nameof(SelectedTabIndex));
+            OnPropertyChanged(nameof(SelectedTab));
         }
     }
 
@@ -137,7 +139,7 @@ public class MainViewModel : IDisposable
         var selected = SelectedTab;
         Tabs.Remove(tab);
         var idx = Tabs.IndexOf(selected);
-        _config.Config.SelectedTabIndex = idx >= 0 ? idx : Math.Min(SelectedTabIndex, Tabs.Count - 1);
+        SelectedTabIndex = idx >= 0 ? idx : Math.Min(SelectedTabIndex, Tabs.Count - 1);
         SaveLater();
         Notify();
         return true;
@@ -150,7 +152,7 @@ public class MainViewModel : IDisposable
         if (oldIndex == newIndex) return;
         var selected = SelectedTab;
         Tabs.Move(oldIndex, newIndex);
-        _config.Config.SelectedTabIndex = Tabs.IndexOf(selected);
+        SelectedTabIndex = Tabs.IndexOf(selected);
         SaveLater();
         Notify();
     }

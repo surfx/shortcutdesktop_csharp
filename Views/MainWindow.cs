@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -12,8 +13,15 @@ namespace ShortcutDesktop.Views;
 public class MainWindow : Window
 {
     private readonly MainViewModel _vm;
+
+    // Abas: mantidas em StackPanel renderizado imperativamente (compatível com a
+    // API de ItemContainerGenerator desta versão do Avalonia).
     private readonly StackPanel _tabsPanel = new() { Orientation = Orientation.Horizontal };
-    private readonly StackPanel _entriesPanel = new();
+
+    // Entradas: vinculadas por data binding ao ItemsSource, evitando recriar
+    // controles manualmente a cada mudança.
+    private readonly ItemsControl _entriesControl = new();
+
     private readonly Border _indicator = new()
     {
         Height = 2,
@@ -80,6 +88,17 @@ public class MainWindow : Window
         var startY = vm.Config.WindowY > 0 ? vm.Config.WindowY : 100;
         Position = new PixelPoint((int)startX, (int)startY);
 
+        // ---------- Data binding das entradas da aba selecionada ----------
+        _entriesControl.ItemsSource = _vm.SelectedTab.Entries;
+        _entriesControl.ItemTemplate = new FuncDataTemplate<Entry>((entry, _) => BuildRow(entry));
+
+        // Quando a aba selecionada muda, reativa o ItemsSource das entradas.
+        _vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.SelectedTab))
+                _entriesControl.ItemsSource = _vm.SelectedTab.Entries;
+        };
+
         Content = BuildLayout();
         KeyDown += OnKeyDown;
         _vm.Changed += Refresh;
@@ -119,14 +138,12 @@ public class MainWindow : Window
         root.Children.Add(tabBar);
 
         var listGrid = new Grid { Background = DialogBase.Res("WindowBackground") };
-        listGrid.Children.Add(new ScrollViewer { Content = _entriesPanel });
+        listGrid.Children.Add(new ScrollViewer { Content = _entriesControl });
         listGrid.Children.Add(_emptyHint);
+        listGrid.Children.Add(_indicator);
         listGrid.ContextMenu = BuildContextMenu();
         Grid.SetRow(listGrid, 2);
         root.Children.Add(listGrid);
-
-        // Indicador de inserção fica sobre o painel de entradas.
-        _entriesPanel.Children.Clear();
 
         // Grips de redimensionamento nas arestas e cantos sul (janela sem decorações do SO).
         AddResizeGrip(root, WindowEdge.SouthEast, new Thickness(0, 0, 3, 1), HorizontalAlignment.Right, VerticalAlignment.Bottom, StandardCursorType.BottomRightCorner);
@@ -201,56 +218,7 @@ public class MainWindow : Window
         return bar;
     }
 
-    private void AddResizeGrip(Grid root, WindowEdge edge, Thickness margin,
-        HorizontalAlignment hAlign, VerticalAlignment vAlign, StandardCursorType cursor)
-    {
-        var size = 10.0;
-        var isCorner = edge is WindowEdge.SouthEast or WindowEdge.SouthWest;
-        var isHorizontalEdge = edge is WindowEdge.South;
-        var isVerticalEdge = edge is WindowEdge.East or WindowEdge.West;
-
-        var grip = new Border
-        {
-            Width = isHorizontalEdge ? double.NaN : size,
-            Height = isVerticalEdge ? double.NaN : size,
-            Background = Brushes.Transparent,
-            Cursor = new Cursor(cursor),
-            Margin = margin,
-            HorizontalAlignment = hAlign,
-            VerticalAlignment = vAlign
-        };
-        grip.PointerPressed += (_, e) =>
-        {
-            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-                BeginResizeDrag(edge, e);
-        };
-        Grid.SetRow(grip, 2);
-        root.Children.Add(grip);
-    }
-
-    private ContextMenu BuildContextMenu()
-    {
-        MenuItem Item(string header, Action a)
-        {
-            var m = new MenuItem { Header = header };
-            m.Click += (_, _) => a();
-            return m;
-        }
-
-        return new ContextMenu
-        {
-            ItemsSource = new object[]
-            {
-                Item(Constants.MenuNewEntry, NewEntry),
-                Item(Constants.MenuNewTab, NewTab),
-                Item(Constants.MenuSettings, OpenSettings),
-                new Separator(),
-                Item(Constants.MenuExit, Close)
-            }
-        };
-    }
-
-    // ---------- Renderização ----------
+    // ---------- Renderização das abas (imperativa, StackPanel) ----------
     private void Refresh()
     {
         if (_updating) return;
@@ -258,7 +226,9 @@ public class MainWindow : Window
         try
         {
             RenderTabs();
-            RenderEntries();
+            // As entradas são renderizadas pelo ItemsControl via data binding;
+            // apenas atualizamos o dica de vazio e o indicador se necessário.
+            _emptyHint.IsVisible = _vm.SelectedTab.Entries.Count == 0;
         }
         finally
         {
@@ -315,19 +285,8 @@ public class MainWindow : Window
         }
     }
 
-    private void RenderEntries()
-    {
-        _entriesPanel.Children.Clear();
-        var tab = _vm.SelectedTab;
-        _emptyHint.IsVisible = tab.Entries.Count == 0;
-
-        for (var i = 0; i < tab.Entries.Count; i++)
-            _entriesPanel.Children.Add(BuildRow(tab.Entries[i], i));
-
-        _entriesPanel.Children.Add(_indicator);
-    }
-
-    private Control BuildRow(Entry entry, int index)
+    // Linha de uma entrada gerada pelo ItemTemplate do _entriesControl.
+    private Control BuildRow(Entry entry)
     {
         var grip = new Border
         {
@@ -378,7 +337,6 @@ public class MainWindow : Window
             if (e.InitialPressMouseButton == MouseButton.Left) _ = OpenEntryAsync(entry);
         };
 
-        // Botões Editar e Remover/Cancelar no estilo vetorial do Modelo A
         var edit = DialogBase.IconActionButton(
             YamisIcons.FromGeometry(YamisIcons.EditGeometry, DialogBase.Res("Accent"), 13),
             "Editar", () => _ = EditEntryAsync(entry), width: 26, height: 26);
@@ -397,7 +355,6 @@ public class MainWindow : Window
         grid.Children.Add(edit);
         grid.Children.Add(remove);
 
-        // Card compacto no estilo do Modelo B com hover highlight
         var card = new Border
         {
             Margin = new Thickness(6, 2),
@@ -418,22 +375,147 @@ public class MainWindow : Window
                 card.Background = Brushes.Transparent;
         };
 
-        grip.PointerPressed += (_, e) => EntryDragStart(e, entry, index, card, grip);
+        grip.PointerPressed += (_, e) => EntryDragStart(e, entry, card, grip);
         grip.PointerMoved += (_, e) => EntryDragMove(e);
         grip.PointerReleased += (_, e) => EntryDragEnd(e);
 
         return new Border { Height = Constants.EntryRowHeight + 2, Child = card };
     }
 
+    private void AddResizeGrip(Grid root, WindowEdge edge, Thickness margin,
+        HorizontalAlignment hAlign, VerticalAlignment vAlign, StandardCursorType cursor)
+    {
+        var size = 10.0;
+        var isCorner = edge is WindowEdge.SouthEast or WindowEdge.SouthWest;
+        var isHorizontalEdge = edge is WindowEdge.South;
+        var isVerticalEdge = edge is WindowEdge.East or WindowEdge.West;
+
+        var grip = new Border
+        {
+            Width = isHorizontalEdge ? double.NaN : size,
+            Height = isVerticalEdge ? double.NaN : size,
+            Background = Brushes.Transparent,
+            Cursor = new Cursor(cursor),
+            Margin = margin,
+            HorizontalAlignment = hAlign,
+            VerticalAlignment = vAlign
+        };
+        grip.PointerPressed += (_, e) =>
+        {
+            if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+                BeginResizeDrag(edge, e);
+        };
+        Grid.SetRow(grip, 2);
+        root.Children.Add(grip);
+    }
+
+    private ContextMenu BuildContextMenu()
+    {
+        MenuItem Item(string header, Action a)
+        {
+            var m = new MenuItem { Header = header };
+            m.Click += (_, _) => a();
+            return m;
+        }
+
+        return new ContextMenu
+        {
+            ItemsSource = new object[]
+            {
+                Item(Constants.MenuNewEntry, NewEntry),
+                Item(Constants.MenuNewTab, NewTab),
+                Item(Constants.MenuSettings, OpenSettings),
+                new Separator(),
+                Item(Constants.MenuExit, Close)
+            }
+        };
+    }
+
+    // ---------- Arrastar abas ----------
+    private int TabIndexAt(Point p)
+    {
+        if (p.Y < 0 || p.Y > _tabsPanel.Bounds.Height) return -1;
+        for (var i = 0; i < _tabsPanel.Children.Count; i++)
+        {
+            var b = _tabsPanel.Children[i].Bounds;
+            if (p.X >= b.Left && p.X <= b.Right) return i;
+        }
+        return -1;
+    }
+
+    private void HighlightTab(int hover)
+    {
+        for (var i = 0; i < _tabsPanel.Children.Count; i++)
+        {
+            if (_tabsPanel.Children[i] is not Border b) continue;
+            var selected = i == _vm.SelectedTabIndex;
+            b.Background = i == hover && !selected ? DialogBase.Res("SurfaceHover")
+                : selected ? DialogBase.Res("SurfaceBackground") : Brushes.Transparent;
+            b.BorderBrush = i == hover ? DialogBase.Res("Accent") : selected ? DialogBase.Res("Accent") : Brushes.Transparent;
+        }
+    }
+
+    private void TabPressed(PointerPressedEventArgs e, int index, Border header)
+    {
+        if (e.Source is Button || !e.GetCurrentPoint(header).Properties.IsLeftButtonPressed) return;
+
+        if (e.ClickCount >= 2)
+        {
+            _ = RenameTabAsync(_vm.Tabs[index]);
+            e.Handled = true;
+            return;
+        }
+
+        _tabDrag = index;
+        _tabDragStartX = e.GetPosition(_tabsPanel).X;
+        _tabDragMoved = false;
+        _tabDropIndex = index;
+        e.Pointer.Capture(header);
+    }
+
+    private void TabMoved(PointerEventArgs e)
+    {
+        if (_tabDrag < 0) return;
+        var p = e.GetPosition(_tabsPanel);
+        if (!_tabDragMoved && Math.Abs(p.X - _tabDragStartX) < Constants.DragThreshold) return;
+
+        _tabDragMoved = true;
+        var drop = TabIndexAt(new Point(p.X, 1));
+        if (drop < 0) drop = p.X < 0 ? 0 : _tabsPanel.Children.Count - 1;
+        _tabDropIndex = drop;
+        HighlightTab(drop);
+    }
+
+    private void TabReleased(PointerReleasedEventArgs e, int index)
+    {
+        if (_tabDrag < 0) return;
+        e.Pointer.Capture(null);
+        var from = _tabDrag;
+        var moved = _tabDragMoved;
+        var drop = _tabDropIndex;
+        _tabDrag = -1;
+        _tabDragMoved = false;
+
+        if (moved && drop != from)
+        {
+            _vm.ReorderTabs(from, drop);
+        }
+        else
+        {
+            _vm.SelectedTabIndex = index;
+            Refresh();
+        }
+    }
+
     // ---------- Arrastar entradas ----------
-    private void EntryDragStart(PointerPressedEventArgs e, Entry entry, int index, Border card, Control grip)
+    private void EntryDragStart(PointerPressedEventArgs e, Entry entry, Border card, Control grip)
     {
         if (!e.GetCurrentPoint(grip).Properties.IsLeftButtonPressed) return;
         _dragEntry = entry;
         _dragRow = card;
-        _dragIndex = index;
-        _dragTarget = index;
-        _dragStart = e.GetPosition(_entriesPanel);
+        _dragIndex = _vm.SelectedTab.Entries.IndexOf(entry);
+        _dragTarget = _dragIndex;
+        _dragStart = e.GetPosition(_entriesControl);
         _dragMoved = false;
         _dragHoverTab = -1;
         e.Pointer.Capture(grip);
@@ -444,7 +526,7 @@ public class MainWindow : Window
     {
         if (_dragEntry == null || _dragRow == null) return;
 
-        var p = e.GetPosition(_entriesPanel);
+        var p = e.GetPosition(_entriesControl);
         if (!_dragMoved && Math.Abs(p.Y - _dragStart.Y) < Constants.DragThreshold && Math.Abs(p.X - _dragStart.X) < Constants.DragThreshold)
             return;
 
@@ -505,98 +587,7 @@ public class MainWindow : Window
             Refresh();
     }
 
-    private int TabIndexAt(Point p)
-    {
-        if (p.Y < 0 || p.Y > _tabsPanel.Bounds.Height) return -1;
-        for (var i = 0; i < _tabsPanel.Children.Count; i++)
-        {
-            var b = _tabsPanel.Children[i].Bounds;
-            if (p.X >= b.Left && p.X <= b.Right) return i;
-        }
-        return -1;
-    }
-
-    private void HighlightTab(int hover)
-    {
-        for (var i = 0; i < _tabsPanel.Children.Count; i++)
-        {
-            if (_tabsPanel.Children[i] is not Border b) continue;
-            var selected = i == _vm.SelectedTabIndex;
-            b.Background = i == hover && !selected ? DialogBase.Res("SurfaceHover")
-                : selected ? DialogBase.Res("SurfaceBackground") : Brushes.Transparent;
-            b.BorderBrush = i == hover ? DialogBase.Res("Accent") : selected ? DialogBase.Res("Accent") : Brushes.Transparent;
-        }
-    }
-
     // ---------- Abas: selecionar, renomear, reordenar ----------
-    private void TabPressed(PointerPressedEventArgs e, int index, Border header)
-    {
-        if (e.Source is Button || !e.GetCurrentPoint(header).Properties.IsLeftButtonPressed) return;
-
-        if (e.ClickCount >= 2)
-        {
-            _ = RenameTabAsync(_vm.Tabs[index]);
-            e.Handled = true;
-            return;
-        }
-
-        _tabDrag = index;
-        _tabDragStartX = e.GetPosition(_tabsPanel).X;
-        _tabDragMoved = false;
-        _tabDropIndex = index;
-        e.Pointer.Capture(header);
-    }
-
-    private void TabMoved(PointerEventArgs e)
-    {
-        if (_tabDrag < 0) return;
-        var p = e.GetPosition(_tabsPanel);
-        if (!_tabDragMoved && Math.Abs(p.X - _tabDragStartX) < Constants.DragThreshold) return;
-
-        _tabDragMoved = true;
-        var drop = TabIndexAt(new Point(p.X, 1));
-        if (drop < 0) drop = p.X < 0 ? 0 : _tabsPanel.Children.Count - 1;
-        _tabDropIndex = drop;
-        HighlightTab(drop);
-    }
-
-    private void TabReleased(PointerReleasedEventArgs e, int index)
-    {
-        if (_tabDrag < 0) return;
-        e.Pointer.Capture(null);
-        var from = _tabDrag;
-        var moved = _tabDragMoved;
-        var drop = _tabDropIndex;
-        _tabDrag = -1;
-        _tabDragMoved = false;
-
-        if (moved && drop != from)
-        {
-            _vm.ReorderTabs(from, drop);
-        }
-        else
-        {
-            _vm.SelectedTabIndex = index;
-            Refresh();
-        }
-    }
-
-    // ---------- Ações ----------
-    private async Task OpenEntryAsync(Entry entry)
-    {
-        var message = _vm.Open(entry);
-        if (message != null) await MessageDialog.Show(message, "Aviso");
-
-        // Traz a janela para frente quando uma entrada é aberta (incluindo áudio/scripts),
-        // para que o usuário veja o programa em vez de só ouvir o som em background.
-        Show();
-        Activate();
-        if (WindowState == Avalonia.Controls.WindowState.Minimized)
-            WindowState = Avalonia.Controls.WindowState.Normal;
-    }
-
-    private void NewTab() => _ = NewTabAsync();
-
     private async Task NewTabAsync()
     {
         var name = await TextInputDialog.Show("Nome da nova aba:", "Nova aba", "Nova aba");
@@ -619,6 +610,20 @@ public class MainWindow : Window
         if (await ConfirmDialog.Show(string.Format(Constants.MsgTabRemoved, tab.Name)) == true)
             _vm.RemoveTab(tab);
     }
+
+    // ---------- Ações ----------
+    private async Task OpenEntryAsync(Entry entry)
+    {
+        var message = _vm.Open(entry);
+        if (message != null) await MessageDialog.Show(message, "Aviso");
+
+        Show();
+        Activate();
+        if (WindowState == Avalonia.Controls.WindowState.Minimized)
+            WindowState = Avalonia.Controls.WindowState.Normal;
+    }
+
+    private void NewTab() => _ = NewTabAsync();
 
     private void NewEntry() => _ = NewEntryAsync();
 

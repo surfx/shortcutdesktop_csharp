@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Avalonia.Threading;
+using Microsoft.Extensions.DependencyInjection;
 using ShortcutDesktop.Services;
 using ShortcutDesktop.ViewModels;
 using ShortcutDesktop.Views;
@@ -52,10 +53,9 @@ public class App : Application
         // O encerramento é explícito: janelas secundárias nunca fecham o programa.
         desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnExplicitShutdown;
 
-        var config = new ConfigService();
-        config.Load();
-        var processManager = new ProcessManager();
-        var vm = new MainViewModel(config, new Launcher(processManager), processManager);
+        AppHost.Build();
+        var vm = AppHost.Services.GetRequiredService<MainViewModel>();
+        vm.ConfigService.Load();
 
         _window = new MainWindow(vm);
         _window.Closed += (_, _) =>
