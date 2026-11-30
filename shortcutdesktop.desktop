@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Shortcut Desktop
+GenericName=Painel de Atalhos
+Comment=Painel de atalhos para a área de trabalho
+TryExec=@EXEC@
+Exec=@START_SCRIPT@
+Path=@PROJECT_DIR@
+Terminal=false
+StartupNotify=true
+NoDisplay=false
+Icon=format-list-unordered
+Categories=Utility;
+Keywords=atalho;launcher;desktop;workspace;
