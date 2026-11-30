@@ -17,5 +17,8 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\YAMIS\**\*.svg" />
+  </ItemGroup>
 
 </Project>

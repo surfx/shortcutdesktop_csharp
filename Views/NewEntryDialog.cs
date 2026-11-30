@@ -41,7 +41,7 @@ public class NewEntryDialog : DialogBase
         _pathText.PlaceholderText = "Selecione uma pasta ou arquivo";
         _scriptContentText.AcceptsReturn = true;
         _scriptContentText.Height = 120;
-        _scriptContentText.FontFamily = new FontFamily("monospace");
+        _scriptContentText.FontFamily = new FontFamily("Inter, sans-serif");
         _scriptContentText.Text = Constants.DefaultScript;
 
         var title = editing == null ? Constants.NewEntryTitleNew : Constants.NewEntryTitleEdit;

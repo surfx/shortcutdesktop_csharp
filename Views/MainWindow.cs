@@ -145,7 +145,11 @@ public class MainWindow : Window
 
     private Control BuildTitleBar()
     {
-        var bar = new Border { Background = DialogBase.Res("TitleBarBackground") };
+        var bar = new Border
+        {
+            Background = DialogBase.Res("TitleBarBackground"),
+            Padding = new Thickness(4, 0)
+        };
         bar.PointerPressed += (_, e) =>
         {
             if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && e.Source is not Button)
@@ -156,15 +160,28 @@ public class MainWindow : Window
         {
             Orientation = Orientation.Horizontal,
             Spacing = 2,
-            Margin = new Thickness(0, 0, 4, 0)
+            VerticalAlignment = VerticalAlignment.Center
         };
-        buttons.Children.Add(DialogBase.ActionButton("+", $"Nova aba ({Constants.ShortcutNewTab})", NewTab, accent: true, width: 32));
-        buttons.Children.Add(DialogBase.ActionButton("+", $"Nova entrada ({Constants.ShortcutNewEntry})", NewEntry, success: true, width: 32));
-        // Botão "Gerenciar processos" oculto por enquanto (não removido).
-        // buttons.Children.Add(DialogBase.ActionButton("", "Gerenciar processos", OpenProcesses, width: 32));
-        buttons.Children.Add(DialogBase.ActionButton("⚙", $"Configurações ({Constants.ShortcutSettings})", OpenSettings, width: 32));
-        buttons.Children.Add(DialogBase.ActionButton("–", "Minimizar", () => WindowState = WindowState.Minimized, width: 32));
-        buttons.Children.Add(DialogBase.ActionButton("✕", $"Fechar ({Constants.ShortcutClose})", Close, danger: true, width: 32));
+
+        buttons.Children.Add(DialogBase.IconActionButton(
+            YamisIcons.FromGeometry(YamisIcons.TabPlusGeometry, DialogBase.Res("Accent"), 14),
+            $"Nova aba ({Constants.ShortcutNewTab})", NewTab, width: 28));
+
+        buttons.Children.Add(DialogBase.IconActionButton(
+            YamisIcons.FromGeometry(YamisIcons.PlusGeometry, DialogBase.Res("Success"), 14),
+            $"Nova entrada ({Constants.ShortcutNewEntry})", NewEntry, width: 28));
+
+        buttons.Children.Add(DialogBase.IconActionButton(
+            YamisIcons.LoadYamisIcon("actions/scalable/configure.svg", DialogBase.Res("TextSecondary"), 14),
+            $"Configurações ({Constants.ShortcutSettings})", OpenSettings, width: 28));
+
+        buttons.Children.Add(DialogBase.IconActionButton(
+            YamisIcons.FromGeometry(YamisIcons.MinimizeGeometry, DialogBase.Res("TextSecondary"), 13),
+            "Minimizar", () => WindowState = WindowState.Minimized, width: 28));
+
+        buttons.Children.Add(DialogBase.IconActionButton(
+            YamisIcons.FromGeometry(YamisIcons.CloseGeometry, DialogBase.Res("Danger"), 13),
+            $"Fechar ({Constants.ShortcutClose})", Close, width: 28));
 
         var dock = new DockPanel { LastChildFill = true };
         DockPanel.SetDock(buttons, Dock.Right);
@@ -172,10 +189,11 @@ public class MainWindow : Window
         dock.Children.Add(new TextBlock
         {
             Text = Constants.AppName,
-            Margin = new Thickness(12, 0),
+            Margin = new Thickness(8, 0, 6, 0),
             VerticalAlignment = VerticalAlignment.Center,
             FontWeight = FontWeight.Bold,
-            FontSize = Constants.FontTiny,
+            FontSize = Constants.FontSmall,
+            TextTrimming = TextTrimming.CharacterEllipsis,
             Foreground = DialogBase.Res("TextPrimary"),
             IsHitTestVisible = false
         });
@@ -257,25 +275,19 @@ public class MainWindow : Window
             var tab = _vm.Tabs[i];
             var selected = i == _vm.SelectedTabIndex;
 
-            var close = new Button
-            {
-                Content = "✕",
-                Width = 20,
-                Height = 20,
-                Padding = new Thickness(0),
-                FontSize = Constants.FontTiny,
-                Margin = new Thickness(4, 0, 6, 0),
-                Background = Brushes.Transparent,
-                BorderThickness = new Thickness(0),
-                Foreground = DialogBase.Res("Danger"),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            close.Click += async (_, _) => await RemoveTabAsync(tab);
+            var close = DialogBase.IconActionButton(
+                YamisIcons.FromGeometry(YamisIcons.CloseGeometry,
+                    DialogBase.Res(selected ? "Danger" : "TextDisabled"), 10),
+                "Fechar aba",
+                () => _ = RemoveTabAsync(tab),
+                width: 20, height: 20);
+            close.Margin = new Thickness(4, 0, 6, 0);
 
             var label = new TextBlock
             {
                 Text = tab.Name,
-                Margin = new Thickness(12, 0, 0, 0),
+                Margin = new Thickness(12, 0, 2, 0),
+                FontSize = Constants.FontSmall,
                 VerticalAlignment = VerticalAlignment.Center,
                 Foreground = DialogBase.Res(selected ? "TextPrimary" : "TextSecondary"),
                 FontWeight = selected ? FontWeight.Bold : FontWeight.Normal
@@ -292,6 +304,7 @@ public class MainWindow : Window
                 Child = new StackPanel
                 {
                     Orientation = Orientation.Horizontal,
+                    VerticalAlignment = VerticalAlignment.Center,
                     Children = { label, close }
                 }
             };
@@ -314,68 +327,68 @@ public class MainWindow : Window
         _entriesPanel.Children.Add(_indicator);
     }
 
-    private static string IconFor(EntryType t) => t switch
-    {
-        EntryType.Folder => "📁",
-        EntryType.AudioFile => "🎵",
-        EntryType.TextFile => "📝",
-        EntryType.Script => "📜",
-        EntryType.ScriptExternal => "🔧",
-        _ => "📦"
-    };
-
     private Control BuildRow(Entry entry, int index)
     {
         var grip = new Border
         {
-            Width = 32,
+            Width = 26,
             Background = Brushes.Transparent,
             Cursor = new Cursor(StandardCursorType.SizeAll),
             Child = new TextBlock
             {
                 Text = "⠿",
-                FontSize = 14,
-                Foreground = DialogBase.Res("TextSecondary"),
+                FontSize = 13,
+                Foreground = DialogBase.Res("TextDisabled"),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             }
         };
         ToolTip.SetTip(grip, "Arraste para reordenar ou mover para outra aba");
 
+        var icon = YamisIcons.ForEntry(entry, 15);
+        icon.Margin = new Thickness(2, 0, 8, 0);
+
+        var nameText = new TextBlock
+        {
+            Text = entry.DisplayName,
+            FontSize = Constants.FontSmall,
+            Foreground = DialogBase.Res("TextPrimary"),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+
+        var hitDock = new DockPanel
+        {
+            LastChildFill = true,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        DockPanel.SetDock(icon, Dock.Left);
+        hitDock.Children.Add(icon);
+        hitDock.Children.Add(nameText);
+
         var hit = new Border
         {
             Background = Brushes.Transparent,
             Cursor = new Cursor(StandardCursorType.Hand),
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            Child = new DockPanel
-            {
-                LastChildFill = true,
-                VerticalAlignment = VerticalAlignment.Center,
-                Children =
-                {
-                    new TextBlock { Text = IconFor(entry.Type), FontSize = 14, VerticalAlignment = VerticalAlignment.Center },
-                    new TextBlock
-                    {
-                        Text = entry.DisplayName,
-                        FontSize = Constants.FontSmall,
-                        Foreground = DialogBase.Res("TextPrimary"),
-                        VerticalAlignment = VerticalAlignment.Center,
-                        TextTrimming = TextTrimming.CharacterEllipsis
-                    }
-                }
-            }
+            Child = hitDock
         };
-        var dock = (DockPanel)hit.Child!;
-        DockPanel.SetDock(dock.Children[0], Dock.Left);
         hit.PointerReleased += (_, e) =>
         {
             if (e.InitialPressMouseButton == MouseButton.Left) _ = OpenEntryAsync(entry);
         };
 
-        var edit = DialogBase.ActionButton("✎", "Editar", () => _ = EditEntryAsync(entry), accent: true, width: 28, fontSize: 13);
-        var remove = DialogBase.ActionButton("✕", "Remover", () => _ = RemoveEntryAsync(entry), danger: true, width: 28, fontSize: 13);
+        // Botões Editar e Remover/Cancelar no estilo vetorial do Modelo A
+        var edit = DialogBase.IconActionButton(
+            YamisIcons.FromGeometry(YamisIcons.EditGeometry, DialogBase.Res("Accent"), 13),
+            "Editar", () => _ = EditEntryAsync(entry), width: 26, height: 26);
+
+        var remove = DialogBase.IconActionButton(
+            YamisIcons.FromGeometry(YamisIcons.CloseGeometry, DialogBase.Res("Danger"), 13),
+            "Remover", () => _ = RemoveEntryAsync(entry), width: 26, height: 26);
 
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto") };
+        Grid.SetColumn(grip, 0);
         Grid.SetColumn(hit, 1);
         Grid.SetColumn(edit, 2);
         Grid.SetColumn(remove, 3);
@@ -384,20 +397,32 @@ public class MainWindow : Window
         grid.Children.Add(edit);
         grid.Children.Add(remove);
 
+        // Card compacto no estilo do Modelo B com hover highlight
         var card = new Border
         {
-            Margin = new Thickness(6, 0),
-            Padding = new Thickness(2, 0, 2, 0),
-            CornerRadius = new CornerRadius(4),
+            Margin = new Thickness(6, 2),
+            Padding = new Thickness(2, 0, 4, 0),
+            CornerRadius = new CornerRadius(6),
             Background = Brushes.Transparent,
             Child = grid
+        };
+
+        card.PointerEntered += (_, _) =>
+        {
+            if (_dragEntry == null)
+                card.Background = DialogBase.Res("SurfaceBackground");
+        };
+        card.PointerExited += (_, _) =>
+        {
+            if (_dragEntry == null)
+                card.Background = Brushes.Transparent;
         };
 
         grip.PointerPressed += (_, e) => EntryDragStart(e, entry, index, card, grip);
         grip.PointerMoved += (_, e) => EntryDragMove(e);
         grip.PointerReleased += (_, e) => EntryDragEnd(e);
 
-        return new Border { Height = Constants.EntryRowHeight, Child = card };
+        return new Border { Height = Constants.EntryRowHeight + 2, Child = card };
     }
 
     // ---------- Arrastar entradas ----------

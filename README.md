@@ -191,6 +191,10 @@ shortcutdesktop/
 - [Avalonia.Themes.Fluent](https://www.nuget.org/packages/Avalonia.Themes.Fluent/) (tema Fluent)
 - C# com nullable enable e implicit usings
 
+## Ícones
+
+Os ícones usados pelo programa vêm do tema [YAMIS – Yet-Another-Monochrome-Icon-Theme](https://github.com/googIyEYES/YAMIS), incluídos em `Assets/YAMIS/`.
+
 ## Licença
 
 Este é um projeto pessoal de utilidade para a área de trabalho do Arch Linux.

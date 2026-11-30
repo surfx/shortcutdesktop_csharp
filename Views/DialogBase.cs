@@ -10,7 +10,7 @@ namespace ShortcutDesktop.Views;
 public static class AppFont
 {
     // Mesma família do prompt do zsh (powerlevel10k).
-    public static readonly FontFamily Family = new("JetBrains Mono, Fira Code, monospace");
+    public static readonly FontFamily Family = new("Inter, sans-serif");
     public const double Size = 10;
 }
 
@@ -177,7 +177,7 @@ public abstract class DialogBase : Window
         var b = new Button
         {
             Content = content,
-            FontFamily = new FontFamily("JetBrains Mono, Fira Code, monospace"),
+            FontFamily = new FontFamily("Inter, sans-serif"),
             Width = width ?? (content.Length > 1 ? 44 : 36),
             Height = 28,
             Padding = new Thickness(0),
@@ -192,4 +192,25 @@ public abstract class DialogBase : Window
         b.Click += (_, _) => click();
         return b;
     }
+
+    public static Button IconActionButton(Control icon, string? tip, Action click,
+        double width = 30, double height = 28)
+    {
+        var b = new Button
+        {
+            Content = icon,
+            Width = width,
+            Height = height,
+            Padding = new Thickness(0),
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Cursor = new Cursor(StandardCursorType.Hand)
+        };
+        if (tip != null) ToolTip.SetTip(b, tip);
+        b.Click += (_, _) => click();
+        return b;
+    }
+
 }
