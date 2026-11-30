@@ -37,30 +37,6 @@ A janela pode ficar abaixo das outras janelas, não aparece na barra de tarefas 
 - Instalação de atalho no menu de aplicativos do sistema
 - Exportar e importar configuração em JSON
 
-## Tipos de entrada
-
-Cada tipo de entrada define como é aberto e qual ícone é exibido. Os ícones são do tema
-[YAMIS – Yet-Another-Monochrome-Icon-Theme](https://github.com/googIyEYES/YAMIS), incluído
-em `Assets/YAMIS/`.
-
-| Tipo | Ícone | Como é aberto |
-|------|-------|---------------|
-| Pasta | <img src="Assets/YAMIS/places/scalable/folder.svg" alt="Pasta" width="16" height="16"> | No gerenciador de arquivos padrão (`xdg-open`) |
-| Arquivo de áudio | <img src="Assets/YAMIS/mimetypes/scalable/audio-x-generic.svg" alt="Áudio" width="16" height="16"> | No reprodutor de áudio do sistema |
-| Arquivo de texto | <img src="Assets/YAMIS/mimetypes/scalable/text-x-plain.svg" alt="Texto" width="16" height="16"> | No editor de texto do usuário via shell |
-| Script | <img src="Assets/YAMIS/mimetypes/scalable/text-x-script.svg" alt="Script" width="16" height="16"> | Em terminal (kitty) ou em segundo plano |
-| Script externo | <img src="Assets/YAMIS/mimetypes/scalable/application-x-executable-script.svg" alt="Script externo" width="16" height="16"> | No editor de texto do usuário |
-| Outros arquivos | <img src="Assets/YAMIS/mimetypes/scalable/unknown.svg" alt="Outros arquivos" width="16" height="16"> | Com o aplicativo padrão associado ao tipo |
-
-Arquivo do ícone YAMIS usado por tipo:
-
-- Pasta — `places/scalable/folder.svg`
-- Arquivo de áudio — `mimetypes/scalable/audio-x-generic.svg`
-- Arquivo de texto — `mimetypes/scalable/text-x-plain.svg`
-- Script — `mimetypes/scalable/text-x-script.svg`
-- Script externo — `mimetypes/scalable/application-x-executable-script.svg`
-- Outros arquivos — `mimetypes/scalable/unknown.svg`
-
 ## Pré-requisitos
 
 - Arch Linux (plataforma alvo)
