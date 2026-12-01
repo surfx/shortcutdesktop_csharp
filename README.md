@@ -33,7 +33,6 @@ A janela pode ficar abaixo das outras janelas, não aparece na barra de tarefas 
 - Sem ícone na barra de tarefas nem no alt+tab por padrão
 - Atalhos de teclado para as ações mais comuns
 - Menu de acesso rápido com o botão direito do mouse
-- Início oculto (`--hidden`) para uso em inicialização automática
 - Instalação de atalho no menu de aplicativos do sistema
 - Exportar e importar configuração em JSON
 
@@ -90,7 +89,7 @@ Após isso, o Shortcut Desktop aparece no menu de aplicativos do ambiente de tra
 
 ### 5. Inicialização automática com o sistema
 
-Nas configurações do programa, ative "Iniciar com o PC". Isso cria um arquivo de autostart em `~/.config/autostart/shortcutdesktop.desktop` que lança o programa com a opção `--hidden` (janela inicia oculta).
+Nas configurações do programa, ative "Iniciar com o PC". Isso cria um arquivo de autostart em `~/.config/autostart/shortcutdesktop.desktop` que lança o programa na inicialização do sistema.
 
 ## Scripts auxiliares
 
@@ -99,7 +98,7 @@ Todos os scripts estão em `scripts/` e compartilham variáveis definidas em `va
 | Script | Descrição |
 |--------|-----------|
 | `build.sh` | Compila o programa em modo Release |
-| `start.sh` | Inicia o Shortcut Desktop (ajusta `DOTNET_ROOT`, aceita `--hidden`) |
+| `start.sh` | Inicia o Shortcut Desktop (ajusta `DOTNET_ROOT`) |
 | `install-shortcut.sh` | Instala o atalho `.desktop` no menu de aplicativos |
 | `publish.sh` | Gera um publish autocontido para um runtime (padrão: `linux-x64`) |
 | `vars.sh` | Variáveis compartilhadas (caminhos do projeto, build, executável, atalho) |

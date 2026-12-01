@@ -38,13 +38,11 @@ public class App : Application
         }
         _desktop = desktop;
 
-        var hidden = Environment.GetCommandLineArgs().Contains("--hidden");
-
         // Instância única: a nova tentativa pede que a existente apareça e sai.
         _singleInstance = new SingleInstanceService();
         if (!_singleInstance.TryAcquire())
         {
-            if (!hidden) _singleInstance.NotifyExisting();
+            _singleInstance.NotifyExisting();
             Console.WriteLine("Shortcut Desktop: outra instância já está em execução.");
             Environment.Exit(0);
             return;
@@ -74,7 +72,7 @@ public class App : Application
             }))
             .ToArray();
 
-        if (!hidden) ShowWindow();
+        ShowWindow();
 
         base.OnFrameworkInitializationCompleted();
     }

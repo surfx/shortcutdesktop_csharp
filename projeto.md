@@ -308,8 +308,7 @@ Ao iniciar, o programa:
    monitor ou resolução), a janela é reposicionada no centro da tela.
 5. Remove automaticamente as entradas cujos arquivos ou pastas não existem
    mais no disco, para que a lista não fique com atalhos quebrados.
-6. Exibe a janela, a menos que tenha sido solicitado o início oculto (útil para
-   quando o programa é lançado automaticamente com o sistema).
+6. Exibe a janela.
 
 Ao tentar abrir uma entrada cujo arquivo ou pasta não existe mais (por exemplo,
 foi excluído ou movido), o programa remove essa entrada da lista automaticamente
@@ -369,7 +368,6 @@ Resumo das funcionalidades do programa:
 - Sem ícone na barra de tarefas nem no alt+tab por padrão.
 - Atalhos de teclado para as ações mais comuns.
 - Menu de acesso rápido com o botão direito do mouse.
-- Início oculto para uso em inicialização automática.
 - Instalação de atalho no menu de aplicativos do sistema.
 
 ---
@@ -434,7 +432,7 @@ O projeto inclui scripts auxiliares para apoiar o uso no Arch Linux:
 - **Script de build:** prepara e compila o programa, gerando o executável.
 - **Script de início:** localiza e encerra uma instância anterior do programa
   (pedindo saída graciosa primeiro, forçando somente se necessário) e então
-  inicia o programa. Pode iniciar oculto, útil para autostart.
+  inicia o programa.
 - **Script de instalação de atalho:** copia o arquivo de atalho do programa
   para a pasta de aplicativos do usuário, ajustando o caminho do executável,
   para que o programa apareça no menu de aplicativos do ambiente de trabalho.

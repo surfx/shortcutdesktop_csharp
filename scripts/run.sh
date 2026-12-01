@@ -1,6 +1,6 @@
 #!/bin/bash
 # Inicia o Shortcut Desktop.
-# Uso: ./start.sh [--hidden]
+# Uso: ./start.sh
 # O script prende o terminal enquanto o programa estiver rodando e morre junto com ele.
 source "$(dirname "${BASH_SOURCE[0]}")/vars.sh"
 

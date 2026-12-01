@@ -26,14 +26,22 @@ public static class SystemIntegration
                 return;
             }
 
-            var exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "ShortcutDesktop");
+            // O apphost .NET precisa de $DOTNET_ROOT para localizar o runtime,
+            // mas o ambiente do systemd --user (que dispara os autostarts do
+            // KDE/Plasma) não herda o PATH do shell. Por isso o Exec= aponta
+            // para o script lançador (scripts/run.sh), que exporta DOTNET_ROOT
+            // e ajusta o PATH antes de executar o apphost — convenção em
+            // DESKTOP_SHORTCUTS.md (mesma falha ocorre em duplo clique no Dolphin).
+            var exeDir = Path.GetDirectoryName(Environment.ProcessPath ?? AppContext.BaseDirectory);
+            var launcher = Path.GetFullPath(Path.Combine(exeDir!, "..", "..", "scripts", "run.sh"));
+
             Directory.CreateDirectory(Path.GetDirectoryName(AutostartFile)!);
             File.WriteAllText(AutostartFile,
                 "[Desktop Entry]\n" +
                 "Type=Application\n" +
                 "Name=Shortcut Desktop\n" +
                 "Comment=Painel de atalhos para a área de trabalho\n" +
-                $"Exec=\"{exe}\" --hidden\n" +
+                $"Exec=\"{launcher}\"\n" +
                 "Icon=user-bookmarks\n" +
                 "Terminal=false\n" +
                 "X-GNOME-Autostart-enabled=true\n");
